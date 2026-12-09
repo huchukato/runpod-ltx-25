@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.0.12
+
+Add the deprecated-model GC to populate (models-deprecated.txt allowlist + orphan .tmp/.tmp_hf_* partial cleanup) — the same self-healing the MMH3 worker got, on the same shared volume. The list ships empty for now; any model retired from the manifest later gets cleaned on the next cold boot instead of orphaning tens of GB.
+
+
 ## v1.0.10
 
 Fast worker registration: entrypoint materialization/volume-populate moved to a background subshell — handler.py starts immediately and ComfyUI boot waits on a prep-done marker, so cold starts and the Hub test deadline no longer include image prep

@@ -31,7 +31,8 @@ RUN dl() { \
     dl kijai ComfyUI-KJNodes main ComfyUI-KJNodes && \
     rm -rf /opt/comfyui-baked/custom_nodes/ComfyUI-LTX-Director-Enhanced && \
     dl huchukato ComfyUI-LTX-Director-Enhanced main ComfyUI-LTX-Director-Enhanced && \
-    dl pixaroma ComfyUI-Pixaroma main ComfyUI-Pixaroma
+    dl pixaroma ComfyUI-Pixaroma main ComfyUI-Pixaroma && \
+    dl huchukato ComfyUI-HuggingFace main ComfyUI-HuggingFace
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Requirements + runpod serverless SDK

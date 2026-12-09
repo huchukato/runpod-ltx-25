@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.13
+
+LoRA management + injection: ships the ComfyUI-HuggingFace node in custom_nodes and handler ops to manage the volume's loras dir — `lora_list`/`lora_delete` hit `/runpod-volume/models/loras` directly (no ComfyUI cold start), `lora_repo`/`lora_download` go through the node's API (HF repo browse + download onto the volume). Jobs can now also pass `loras: [{name, weight}]` — the handler injects a LoraLoader/LoraLoaderModelOnly chain after the model loaders and rewires consumers, so any workflow gains optional LoRA support without baking loader nodes into the graph.
+
 ## v1.0.12
 
 Add the deprecated-model GC to populate (models-deprecated.txt allowlist + orphan .tmp/.tmp_hf_* partial cleanup) — the same self-healing the MMH3 worker got, on the same shared volume. The list ships empty for now; any model retired from the manifest later gets cleaned on the next cold boot instead of orphaning tens of GB.

@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.14
+
+Idempotent delete — `lora_delete` on an already-absent file returns `already_gone: true` instead of raising, so a stale panel list or a retry no longer surfaces a 502.
+
 ## v1.0.13
 
 LoRA management + injection: ships the ComfyUI-HuggingFace node in custom_nodes and handler ops to manage the volume's loras dir — `lora_list`/`lora_delete` hit `/runpod-volume/models/loras` directly (no ComfyUI cold start), `lora_repo`/`lora_download` go through the node's API (HF repo browse + download onto the volume). Jobs can now also pass `loras: [{name, weight}]` — the handler injects a LoraLoader/LoraLoaderModelOnly chain after the model loaders and rewires consumers, so any workflow gains optional LoRA support without baking loader nodes into the graph.

@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.0
+
+Re-release of the v1.0.15 contents after the failed Hub test build: ComfyUI-HuggingFace 1.1.5 baked in — `lora_download`/`ckpt_download`/`dm_download` accept external URLs (Civitai `api/download` and Civitai model-page links with `?modelVersionId=` + optional `&token=`).
+
 ## v1.0.15
 
 Volume ops download external URLs: the baked ComfyUI-HuggingFace node (1.1.5) accepts direct links from any host — Civitai `api/download` and Civitai model-page links (`?modelVersionId=` + optional `&token=`) included — so `lora_download`/`ckpt_download`/`dm_download` can pull gated Civitai LoRAs straight to the network volume.

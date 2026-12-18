@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.15
+
+Volume ops download external URLs: the baked ComfyUI-HuggingFace node (1.1.5) accepts direct links from any host — Civitai `api/download` and Civitai model-page links (`?modelVersionId=` + optional `&token=`) included — so `lora_download`/`ckpt_download`/`dm_download` can pull gated Civitai LoRAs straight to the network volume.
+
 ## v1.0.14
 
 Idempotent delete — `lora_delete` on an already-absent file returns `already_gone: true` instead of raising, so a stale panel list or a retry no longer surfaces a 502.

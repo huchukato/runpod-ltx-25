@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.1
+
+Enhancer LLM swapped to our own finetune — `qwen35-9b-heretic-forge-Q6_K.gguf`, `mmproj-BF16.gguf` now fetched from `huchukato/qwen35-9b-heretic-forge-GGUF`; both old DavidAU files moved to `models-deprecated.txt` so existing volumes GC them.
+
 ## v1.1.0
 
 Re-release of the v1.0.15 contents after the failed Hub test build: ComfyUI-HuggingFace 1.1.5 baked in — `lora_download`/`ckpt_download`/`dm_download` accept external URLs (Civitai `api/download` and Civitai model-page links with `?modelVersionId=` + optional `&token=`).

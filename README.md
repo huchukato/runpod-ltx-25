@@ -38,7 +38,7 @@ A production-ready [Runpod Serverless](https://docs.runpod.io/serverless/overvie
 - VAEs: `ltx-2.5-video-vae-conv` + `ltx-2.5-audio-vae` (synchronized audio)
 - Latent upscaler: `ltx-2.5-latent-spatial-upscaler-x2` (2-stage refine)
 - LoRA: `LTX_10Eros-v15` (uncensored style, strength 0.7 in the graphs)
-- Enhancer LLM: Qwen3.5-9B Defiant-Fable NEO-MAX Q6_K GGUF + mmproj
+- Enhancer LLM: Qwen3.5-9B Heretic Forge Q6_K GGUF + mmproj
 
 ## Job input
 

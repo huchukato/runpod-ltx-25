@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.8
+
+V2 media patching (ported from IVIAI, credited to Marcos Monteiro): `v2_patch.py` adds explicit `media_targets` bindings (`{"images": ["<node_id>:<widget>"]}` — uploads patch the declared loader nodes instead of the temporal-order slot mapping), `{{media:images[i]}}/{{media:video}}` placeholders inside any string widget, and an `/object_info` preflight that fails the job with a clean message when the graph references missing custom nodes or model files. The inline `%date:` expansion moved to the shared module (identical behavior). The LTX-specific unfed-loader fixpoint (chain nodes, latent forwarding) is unchanged — legacy jobs are unaffected.
+
 ## v1.1.7
 
 handler: live execution progress — `_watch_progress` opens a ComfyUI `/ws` channel alongside each job and forwards node/step progress to `runpod.serverless.progress_update` as {pct, stage, step, of, done, total}. Job status polls now carry a real percent (graph nodes done + current node progress), so ForgeHub can show an actual progress bar instead of a shimmer.

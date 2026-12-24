@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.9
+
+Live preview: `ModelPreviewOverrideKJ` + taeltx2_3 injected in-memory into the sampler chain (auto mode — LTX-aware fps, taeltx VAE wired when needed) and preview frames stream to the job status as throttled `preview` objects (keep-latest, 1/s, inline ≤512KB else S3 offload). Both ComfyUI binary ws frames and `kj_preview_override` events are captured. Config via `job.live_preview` ({enabled, mode, target_node_id, taehv_model, preview_frames, preview_fps, max_resolution}) — default auto, `enabled: false` opts out. ForgeHub's job card shows the video while it generates; cancel mid-job works as before.
+
 ## v1.1.8
 
 V2 media patching (ported from IVIAI, credited to Marcos Monteiro): `v2_patch.py` adds explicit `media_targets` bindings (`{"images": ["<node_id>:<widget>"]}` — uploads patch the declared loader nodes instead of the temporal-order slot mapping), `{{media:images[i]}}/{{media:video}}` placeholders inside any string widget, and an `/object_info` preflight that fails the job with a clean message when the graph references missing custom nodes or model files. The inline `%date:` expansion moved to the shared module (identical behavior). The LTX-specific unfed-loader fixpoint (chain nodes, latent forwarding) is unchanged — legacy jobs are unaffected.

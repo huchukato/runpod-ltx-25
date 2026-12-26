@@ -3,3 +3,7 @@
 # List here every file dropped from models-manifest.txt so existing volumes
 # self-clean on the next cold boot instead of orphaning tens of GB.
 LLM/GGUF	Qwen3.5-9B-The-Defiant-Fable-Uncnr-Heretic-NEO-MAX-Q6_K.gguf
+# ── Prebuilt TRT/onnx engines — ForgeEnhance (RelayVSR + RIFE v4.26) replaced them ──
+tensorrt/rife	rife425_ensemble_False_scale_1_sim_fp16_large_1x3x720x720_1x3x1440x1440_1x3x1920x1920_10.15.1.29.trt
+onnx/rife	rife425_ensemble_False_scale_1_sim.onnx
+tensorrt/upscaler	2xLexicaRRDBNet_fp16_1x3x256x256_2x3x512x512_2x3x2048x2048_10.15.1.29.trt

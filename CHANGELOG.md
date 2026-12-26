@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.0
+
+Forge stack: the 4 API workflows move to ForgePack — `ForgeEnhance` (RelayVSR x2 + RIFE v4.26 in one node, `job.post_processing` = passthrough/upscale/rife/upscale_rife, legacy `upscale`/`rife` bools still map) replaces the TRT upscale+RIFE chain, `LTXPreviewOverride` (native in the graphs) streams `ltx_preview` ws events to the live-preview reporter, `PixaromaSaveVideo` dual savers are pruned to the fps the chosen mode actually produces (linked fps resolved through the Director's frame_rate), `PixaromaSeed` runSeed is rewritten per job, `bypass_nodes` drops nodes with same-index-link rewiring, `seconds` also covers the PrimitiveFloat Duration, and the Director timeline builder syncs the canvas widgets (end_frame/end_second/duration_seconds/guide_strength) and honors string "off" for `enhance`. Nodes: VideoHelperSuite, Easy-Use, KJNodes and both TRT packs out; ForgePack in. Models: rife_v4.26 added (frame_interpolation), TRT/onnx engines moved to models-deprecated.txt, entrypoint yaml gains frame_interpolation and drops the tensorrt symlink.
+
 ## v1.1.10
 
 Fix live preview: `kj_preview_override` ws events carry no `prompt_id` and were dropped by the prompt filter before reaching the preview reporter — video live previews (ModelPreviewOverrideKJ) now actually stream to ForgeHub.

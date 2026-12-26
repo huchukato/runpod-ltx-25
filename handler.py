@@ -6,16 +6,17 @@ media, queues the prompt, and returns the produced media as base64.
 
 Job input:
   {
-    "workflow": "LTX25-Loop-ABCBA.json",           # synced from ForgeHub at boot
+    "workflow": "LTX25-I2VA-T2VA.json",            # synced from ForgeHub at boot
     "prompt":   "...",                             # enhancer text (wildcards ok)
     "seconds":  5,                                 # 5 | 10 | 20
     "images":   ["https://... or base64"],         # optional, fills LoadImage nodes in id order
-    "vl_preset": "LTX › NSFW Loop",                # optional QwenVL preset override
+    "vl_preset": "LTX › NSFW I2V",                 # optional QwenVL preset override
     "enhance":  false,                             # optional, skips the QwenVL (passthrough)
     "image_size": "1344x768",                      # optional explicit size
-    "upscale": true, "rife": true,                 # post chain toggles
-    "upscale_model": "2xLexicaRRDBNet",            # optional overrides
-    "upscale_target": "2K"
+    "post_processing": "upscale_rife",             # ForgeEnhance mode
+    "upscale_model": "...",                        # optional ForgeEnhance override
+    "bypass_nodes": ["715"],                       # optional node ids to drop
+    "params": {"724:frame_rate": 30}               # generic node:widget patches
   }
 
 The I2VA-T2VA template serves both modes: images present → QwenVL I2V path,
@@ -333,15 +334,17 @@ def _patch(prompt, job):
             if "duration" in inp and not isinstance(inp["duration"], list):
                 inp["duration"] = f"{sec}s"
     if job.get("seconds"):
-        # Video length: the duration PrimitiveInt only — its value is ≤ 20
-        # (fps 25 and the 352+ px dims stay clear of the range), so a blanket
-        # PrimitiveInt rewrite cannot touch width/height/fps.
+        # Video length: the duration primitive only. Old graphs carry a
+        # PrimitiveInt (value ≤ 20 — fps 25 and the 352+ px dims stay clear of
+        # the range); Forge graphs carry a PrimitiveFloat whose value is a link
+        # to the QwenVL duration output — an explicit job seconds wins over it.
         sec = int(job["seconds"])
         for node in prompt.values():
-            if node.get("class_type") != "PrimitiveInt":
-                continue
+            ct = node.get("class_type")
             v = node.get("inputs", {}).get("value")
-            if isinstance(v, int) and 0 < v <= 20:
+            if ct == "PrimitiveFloat" and v is not None:
+                node["inputs"]["value"] = float(sec)
+            elif ct == "PrimitiveInt" and isinstance(v, int) and 0 < v <= 20:
                 node["inputs"]["value"] = sec
     # Loaders left on their template value (fewer uploads than loaders, or a
     # T2V job on the I2V graph) would fail validation — drop them, then
@@ -377,29 +380,46 @@ def _patch(prompt, job):
                         o["inputs"][k] = base
                     else:
                         del o["inputs"][k]
-    # Post-processing toggles: the graph chain is  save.images <- rife.frames
-    # <- upscale.images <- VAEDecode.  upscale=false rewires rife.frames to the
-    # decoder output; rife=false rewires save.images to rife's own source.
-    upscaler = next((n for n in prompt.values() if "upscaler_trt_model" in n.get("inputs", {})), None)
-    rife = next((n for n in prompt.values() if "rife_trt_model" in n.get("inputs", {})), None)
-    saver = next((n for n in prompt.values()
-                  if isinstance(n.get("inputs", {}).get("images"), list)
-                  and n["inputs"]["images"]
-                  and rife is not None
-                  and n["inputs"]["images"][0] == next(k for k, v in prompt.items() if v is rife)), None) if rife else None
-    if not job.get("upscale", True) and upscaler is not None and rife is not None:
-        rife["inputs"]["frames"] = upscaler["inputs"]["images"]
-    if not job.get("rife", True) and rife is not None and saver is not None:
-        saver["inputs"]["images"] = rife["inputs"]["frames"]
-        # The VHS saver bakes 50 (the RIFE'd rate) — halve it. CreateVideo takes
-        # fps as a LINK from the math node (the pre-RIFE rate): leave it alone.
-        if "frame_rate" in saver["inputs"] and not isinstance(saver["inputs"]["frame_rate"], list):
-            saver["inputs"]["frame_rate"] = saver["inputs"]["frame_rate"] // int(rife["inputs"].get("multiplier", 2) or 2)
-    # Upscaler model / target overrides — the loader node feeds "upscaler_trt_model".
-    upscaler_loader = next((n for n in prompt.values()
-                            if n.get("class_type", "").endswith("LoadUpscalerTensorrtModel")), None)
-    if upscaler_loader is not None and job.get("upscale_model"):
-        upscaler_loader["inputs"]["model"] = job["upscale_model"]
+    # Post-processing: Forge workflows run the decoded frames through one
+    # ForgeEnhance node (upscale → RIFE) feeding the PixaromaSaveVideo savers —
+    # the fps-multiplied saver only makes sense while RIFE runs.
+    fe_id, fe = next(((k, n) for k, n in prompt.items()
+                      if n.get("class_type") == "ForgeEnhance"), (None, None))
+    if fe is not None:
+        pp = job.get("post_processing")
+        if pp is not None:
+            pp = str(pp).rsplit(" - ", 1)[-1].strip()
+            mode = {"passthrough": "Passthrough", "upscale": "Upscale",
+                    "rife": "RIFE", "upscale_rife": "Upscale + RIFE"}.get(pp, "Upscale + RIFE")
+        else:
+            up, rf = bool(job.get("upscale", True)), bool(job.get("rife", True))
+            mode = ("Upscale + RIFE" if up and rf else
+                    "Upscale" if up else "RIFE" if rf else "Passthrough")
+        fe["inputs"]["mode"] = mode
+        rf = "RIFE" in mode
+        if job.get("upscale_model"):
+            fe["inputs"]["upscale_model"] = job["upscale_model"]
+        # A saver's fps is either a literal (25/50) or a link to the Director's
+        # frame_rate — resolve links to the source's int frame_rate so both
+        # forms prune the same way.
+        def _saver_fps(n):
+            f = n.get("inputs", {}).get("fps")
+            if isinstance(f, int):
+                return f
+            if isinstance(f, list) and f:
+                src_fps = prompt.get(str(f[0]), {}).get("inputs", {}).get("frame_rate")
+                return src_fps if isinstance(src_fps, int) else None
+            return None
+        savers = [(nid, _saver_fps(n)) for nid, n in prompt.items()
+                  if n.get("class_type") == "PixaromaSaveVideo"
+                  and isinstance((s := n.get("inputs", {}).get("video_frames")), list)
+                  and s and s[0] == fe_id]
+        fps_vals = [f for _, f in savers if f is not None]
+        if fps_vals:
+            keep_fps = max(fps_vals) if rf else min(fps_vals)
+            for nid, f in savers:
+                if f is not None and f != keep_fps:
+                    prompt.pop(nid)
     # Stage-2 latent upscaler: "spatial" (detail) or "temporal" (motion
     # coherence) — accepts the short name or the full model filename.
     latent_loader = next((n for n in prompt.values()
@@ -409,8 +429,6 @@ def _patch(prompt, job):
         latent_loader["inputs"]["model_name"] = (
             v if v.endswith(".safetensors")
             else f"ltx-2.5-latent-{v}-upscaler-x2-bf16-1.0.safetensors")
-    if upscaler is not None and job.get("upscale_target"):
-        upscaler["inputs"]["resize_to"] = job["upscale_target"]
     # Output size: "1344x768" rewrites the PVR tier — explicit size beats the
     # tier labels (_parse_resolution falls through to _parse_size for a "WxH"
     # value) and use_image_aspect goes off: a picked size is literal. "auto"
@@ -432,13 +450,41 @@ def _patch(prompt, job):
     for node in prompt.values():
         inp = node.get("inputs", {})
         node_seed = job_seed % (2**32)
+        if node.get("class_type") == "PixaromaSeed":
+            inp["seed"] = node_seed
+            try:
+                state = json.loads(inp.get("SeedState") or "{}")
+            except Exception:
+                state = {}
+            state["runSeed"] = node_seed
+            inp["SeedState"] = json.dumps(state)
+            continue
         for skey in ("seed", "noise_seed"):
             if isinstance(inp.get(skey), int) and not isinstance(inp.get(skey), bool):
                 inp[skey] = node_seed
+    # bypass_nodes (meta bypass_groups → enable_<group>=off): drop the nodes and
+    # rewire each consumer to the bypassed node's same-index link input —
+    # ForgeEnhance/pass-through nodes keep the chain connected when toggled off.
+    removed = {str(nid): prompt.pop(str(nid))
+               for nid in (job.get("bypass_nodes") or []) if str(nid) in prompt}
+    if removed:
+        def _src(ref, depth=0):
+            node = removed.get(str(ref[0]))
+            if node is None or depth > 8:
+                return ref
+            links = [v for v in node.get("inputs", {}).values() if isinstance(v, list)]
+            if not links:
+                return ref
+            idx = ref[1] if len(ref) > 1 and isinstance(ref[1], int) else 0
+            return _src(links[min(idx, len(links) - 1)], depth + 1)
+        for node in prompt.values():
+            for k, ref in node.get("inputs", {}).items():
+                if isinstance(ref, list) and ref and str(ref[0]) in removed:
+                    node["inputs"][k] = _src(ref)
     # %date:fmt% tokens are resolved by the ComfyUI frontend only for widget
-    # values — an API-format prompt reaches the nodes literally (VHS then saves
-    # the raw token into the filename and /view 404s). Expand here with the
-    # same field codes as Pixaroma's _expand_date_tokens.
+    # values — an API-format prompt reaches the nodes literally (the saver then
+    # writes the raw token into the filename and /view 404s). Expand here with
+    # the same field codes as Pixaroma's _expand_date_tokens.
     v2.replace_media_placeholders(prompt, images, video_name, None)
     return v2.expand_date_tokens(prompt)
 
@@ -458,7 +504,7 @@ def _build_director_timeline(prompt, job):
         return prompt
     base = re.sub(r"[^\w.-]+", "-", str(job.get("job_name") or f"job_{uuid.uuid4().hex[:8]}")).strip("-")
     names = [_upload(f"{base}_seg{i}.png", _media_bytes(v)) for i, v in enumerate(images)]
-    fps = int(job.get("fps") or 24)
+    fps = int(job.get("fps") or director.get("inputs", {}).get("frame_rate") or 25)
     texts = [p.strip() for p in str(job.get("segments") or "").split("|") if p.strip()]
     seconds_raw = str(job.get("segment_seconds") or "").strip()
     if seconds_raw:
@@ -495,8 +541,18 @@ def _build_director_timeline(prompt, job):
     inp["segment_lengths"] = ",".join(str(s["length"]) for s in segments)
     inp["duration_frames"] = start
     inp["frame_rate"] = fps
+    # The canvas widgets mirror the timeline — keep them in sync so validation
+    # and the 25fps saver link see the built duration.
+    secs_total = round(start / fps)
+    for k, v in (("end_frame", start), ("end_second", secs_total),
+                 ("duration_seconds", secs_total)):
+        if k in inp and not isinstance(inp[k], list):
+            inp[k] = v
+    if "guide_strength" in inp and not isinstance(inp["guide_strength"], list):
+        inp["guide_strength"] = ",".join(["1.00"] * len(segments))
     if job.get("enhance") is not None:
-        inp["enhance"] = bool(job.get("enhance"))
+        ev = job["enhance"]
+        inp["enhance"] = ev if isinstance(ev, bool) else str(ev).strip().lower() not in ("off", "false", "0", "no", "")
     if job.get("vl_preset"):
         inp["enhancer_preset"] = job["vl_preset"]
     print(f"[handler] director timeline: {len(segments)} segments, {start} frames", flush=True)
@@ -556,7 +612,7 @@ async def _watch_progress(job, client_id, prompt, ctx, reporter=None):
                         continue
                     data = ev.get("data") or {}
                     et = ev.get("type")
-                    if et != "kj_preview_override" and data.get("prompt_id") != ctx.get("prompt_id"):
+                    if et not in ("kj_preview_override", "ltx_preview") and data.get("prompt_id") != ctx.get("prompt_id"):
                         continue
                     if et == "executing":
                         stage = node_class.get(data.get("node"), "")
@@ -593,6 +649,25 @@ async def _watch_progress(job, client_id, prompt, ctx, reporter=None):
                             if data.get("step") is not None and data.get("total"):
                                 meta["pct"] = min(100, max(0, round(int(data["step"]) / max(1, int(data["total"])) * 100)))
                             reporter.submit(raw, mime_type=mime, media_type=media, meta=meta)
+                        continue
+                    elif et == "ltx_preview" and reporter is not None:
+                        # LTXPreviewOverride (LTX-Director-Enhanced) sends a
+                        # filmstrip of jpeg frames covering the clip so far —
+                        # the last frame is the freshest state.
+                        frames = data.get("frames") or []
+                        raw = None
+                        if frames:
+                            try:
+                                raw = base64.b64decode(frames[-1])
+                            except Exception:
+                                raw = None
+                        if raw:
+                            meta = {"stage": "sampling", "node_type": "LTXPreviewOverride",
+                                    "step": data.get("step"), "of": data.get("total_steps"),
+                                    "message": "Preview"}
+                            if data.get("step") is not None and data.get("total_steps"):
+                                meta["pct"] = min(100, max(0, round(int(data["step"]) / max(1, int(data["total_steps"])) * 100)))
+                            reporter.submit(raw, mime_type="image/jpeg", media_type="image", meta=meta)
                         continue
                     else:
                         continue

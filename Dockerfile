@@ -1,8 +1,8 @@
 # runpod-ltx-25 — LTX 2.5 serverless worker (CUDA 13.0)
 #
-# - LTX 2.5 22B distilled INT8 ConvRot DiT + Gemma-4 12B heretic INT8 TE
-#   (+ E2B BF16 for the T2V prompt generator), 10Eros v1.5 LoRA, loaded from
-#   the network volume (~60GB, needs a 96GB-class GPU for the dual-TE I2VA)
+# - LTX 2.5 22B distilled INT8 ConvRot DiT + Gemma-4 12B heretic INT8 TE,
+#   10Eros v1.5 LoRA, loaded from the network volume (~60GB, needs a
+#   96GB-class GPU for the dual-TE I2VA)
 # - Missing volume files are auto-downloaded at worker boot from
 #   models-manifest.txt (populate-volume.sh, VOLUME_AUTOPOPULATE=false to skip)
 # - runpod serverless handler drives ComfyUI per-job (handler.py)
@@ -18,9 +18,8 @@ FROM huchukato/comfyui-base:cu130
 ADD https://github.com/huchukato/ComfyUI-QwenVL-Mod/commits/main.atom /tmp/head-ComfyUI-QwenVL-Mod.atom
 ADD https://github.com/huchukato/ComfyUI-LTX-Director-Enhanced/commits/main.atom /tmp/head-ComfyUI-LTX-Director-Enhanced.atom
 ADD https://github.com/huchukato/ComfyUI-HuggingFace/commits/main.atom /tmp/head-ComfyUI-HuggingFace.atom
-ADD https://github.com/huchukato/ComfyUI-RIFE-TensorRT-Auto/commits/master.atom /tmp/head-ComfyUI-RIFE-TensorRT-Auto.atom
-ADD https://github.com/huchukato/ComfyUI-Upscaler-TensorRT-Auto/commits/master.atom /tmp/head-ComfyUI-Upscaler-TensorRT-Auto.atom
 ADD https://github.com/huchukato/ComfyUI-PerfectVideoResolution/commits/master.atom /tmp/head-ComfyUI-PerfectVideoResolution.atom
+ADD https://github.com/huchukato/ComfyUI-ForgePack/commits/main.atom /tmp/head-ComfyUI-ForgePack.atom
 ENV GIT_TERMINAL_PROMPT=0
 RUN dl() { \
     local user="$1" repo="$2" branch="${3:-main}" dir="$4"; \
@@ -28,15 +27,10 @@ RUN dl() { \
     git clone --depth 1 --branch "$branch" "https://github.com/$user/$repo.git" "/opt/comfyui-baked/custom_nodes/$dir"; \
   } && \
     cd /opt/comfyui-baked/custom_nodes && \
-    dl Kosinkadink ComfyUI-VideoHelperSuite main ComfyUI-VideoHelperSuite && \
-    dl yolain ComfyUI-Easy-Use main ComfyUI-Easy-Use && \
     dl huchukato ComfyUI-QwenVL-Mod main ComfyUI-QwenVL-Mod && \
-    dl huchukato ComfyUI-RIFE-TensorRT-Auto master ComfyUI-RIFE-TensorRT-Auto && \
-    dl huchukato ComfyUI-Upscaler-TensorRT-Auto master ComfyUI-Upscaler-TensorRT-Auto && \
+    dl huchukato ComfyUI-ForgePack main ComfyUI-ForgePack && \
     dl huchukato ComfyUI-TagForge v2.3.0 ComfyUI-TagForge && \
     dl huchukato ComfyUI-PerfectVideoResolution master ComfyUI-PerfectVideoResolution && \
-    rm -rf /opt/comfyui-baked/custom_nodes/ComfyUI-KJNodes && \
-    dl kijai ComfyUI-KJNodes main ComfyUI-KJNodes && \
     rm -rf /opt/comfyui-baked/custom_nodes/ComfyUI-LTX-Director-Enhanced && \
     dl huchukato ComfyUI-LTX-Director-Enhanced main ComfyUI-LTX-Director-Enhanced && \
     dl pixaroma ComfyUI-Pixaroma main ComfyUI-Pixaroma && \
@@ -45,8 +39,8 @@ RUN dl() { \
 # ──────────────────────────────────────────────────────────────────────────────
 # Requirements + runpod serverless SDK
 # ──────────────────────────────────────────────────────────────────────────────
-# libgl1/libglib2.0-0: opencv-python (VideoHelperSuite / Easy-Use) fails to
-# import without them → the whole pack never registers → missing_node_type.
+# libgl1/libglib2.0-0: opencv-python (Pixaroma / ForgePack) fails to import
+# without them → the whole pack never registers → missing_node_type.
 RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
@@ -64,7 +58,7 @@ RUN bash -c 'cd /opt/comfyui-baked/custom_nodes && for node_dir in */; do \
 # Model dirs (empty — real models come from the network volume via
 # extra_model_paths.yaml written by the entrypoint)
 # ──────────────────────────────────────────────────────────────────────────────
-RUN mkdir -p /opt/comfyui-baked/models/{vae,vae_approx,diffusion_models,unet,text_encoders,clip_projections,loras,checkpoints,latent_upscale_models,LLM,clip,clip_vision}
+RUN mkdir -p /opt/comfyui-baked/models/{vae,vae_approx,diffusion_models,unet,text_encoders,clip_projections,loras,checkpoints,latent_upscale_models,LLM,clip,clip_vision,frame_interpolation,upscale_models}
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Serverless entrypoint + handler + workflow templates (API format)

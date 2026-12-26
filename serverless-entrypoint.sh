@@ -47,6 +47,7 @@ runpod_volume:
   clip_vision: clip_vision
   vae_approx: vae_approx
   upscale_models: upscale_models
+  frame_interpolation: frame_interpolation
 YAML
 
     # Auto-populate the network volume on first boot (models-manifest.txt).
@@ -56,17 +57,6 @@ YAML
         /opt/serverless/populate-volume.sh || echo "entrypoint: volume populate failed — jobs may error on missing models" >&2
     fi
 
-    # TensorRT engines: the *-TensorRT-Auto nodes compile engines lazily on first
-    # use under models/tensorrt/ — which lives on ephemeral container disk, so
-    # every cold worker would rebuild them (minutes). Redirect to the network
-    # volume so the build happens once ever. Caveat: engines are arch-specific —
-    # safe because the endpoint is pinned to one GPU pool (BLACKWELL_96).
-    if [ -d /runpod-volume ]; then
-        mkdir -p /runpod-volume/models/tensorrt "$COMFYUI_DIR/models"
-        dest="$COMFYUI_DIR/models/tensorrt"
-        [ -d "$dest" ] && [ ! -L "$dest" ] && rm -rf "$dest"
-        ln -sfn /runpod-volume/models/tensorrt "$dest"
-    fi
 ) &
 
 exec python3 /opt/serverless/handler.py

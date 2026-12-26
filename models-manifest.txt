@@ -10,7 +10,7 @@ text_encoders	gemma4-12b-uncensored-heretic-ltx2.5-comfy-int8-convrot.safetensor
 # ── AV VAEs ──
 vae	ltx-2.5-video-vae-bf16.safetensors	https://huggingface.co/huchukato/garage/resolve/main/vae/ltx-2.5-video-vae-bf16.safetensors
 vae	ltx-2.5-audio-vae-bf16.safetensors	https://huggingface.co/huchukato/garage/resolve/main/vae/ltx-2.5-audio-vae-bf16.safetensors
-vae	taeltx2_3.safetensors	https://huggingface.co/Kijai/LTX2.3_comfy/resolve/main/vae/taeltx2_3.safetensors
+vae_approx	taeltx2_3.safetensors	https://huggingface.co/Kijai/LTX2.3_comfy/resolve/main/vae/taeltx2_3.safetensors
 # ── Latent upscalers, spatial + temporal (2-stage I2VA/T2VA refine) ──
 latent_upscale_models	ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors	https://huggingface.co/huchukato/garage/resolve/main/latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors
 latent_upscale_models	ltx-2.5-latent-temporal-upscaler-x2-bf16-1.0.safetensors	https://huggingface.co/huchukato/garage/resolve/main/latent_upscale_models/ltx-2.5-latent-temporal-upscaler-x2-bf16-1.0.safetensors

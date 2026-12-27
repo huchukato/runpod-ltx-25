@@ -5,7 +5,7 @@
 [![Runpod](https://api.runpod.io/badge/huchukato/runpod-ltx-25)](https://get.runpod.io/huchukato-wrk-ltx?sid1=github)
 [![Discord](https://img.shields.io/discord/1578889783093231737?style=for-the-badge&logo=discord&logoColor=white&label=Discord&color=5865F2)](https://discord.gg/kFJ26Hvazm) <a href="https://ko-fi.com/S6S21U9QDE"><img src="https://ko-fi.com/img/githubbutton_sm.svg" height="28" alt="ko-fi"></a>
 
-A production-ready [Runpod Serverless](https://docs.runpod.io/serverless/overview) worker running **LTX 2.5** (22B distilled, INT8 ConvRot) on ComfyUI — text/image/first-last-frame-to-video **with synchronized audio**, **pose-loop keyframe workflows** (A→B→C→B→A seamless loops from 2–3 still poses), TensorRT RIFE + upscaling, wildcards and an uncensored Qwen3-VL enhancer. Built for [ForgeHub](https://github.com/huchukato/ForgeHub), but the endpoint speaks plain Runpod API.
+A production-ready [Runpod Serverless](https://docs.runpod.io/serverless/overview) worker running **LTX 2.5** (22B distilled, INT8 ConvRot) on ComfyUI — text/image/first-last-frame-to-video **with synchronized audio**, a **Director** keyframe timeline for multi-scene videos, Forge post-processing (RelayVSR x2 upscale + RIFE frame interpolation), wildcards and an uncensored Qwen3-VL enhancer. Built for [ForgeHub](https://github.com/huchukato/ForgeHub), but the endpoint speaks plain Runpod API.
 
 ## Deploy
 
@@ -21,9 +21,8 @@ A production-ready [Runpod Serverless](https://docs.runpod.io/serverless/overvie
 | --- | --- |
 | `LTX25-I2VA-T2VA.json` | Text OR image → video + audio (2-stage: base pass → 2x latent upscale → refine); the worker switches I2V/T2V automatically from the presence of `images` |
 | `LTX25-FL2VA.json` | First/last frame → video + audio — a closed A→A loop when both slots carry the same still |
-| `LTX25-Loop-ABCBA.json` | **Pose loop**: up to 5 keyframe stills pinned at exact frames (0 / ¼ / ½ / ¾ / −1) — 3 stills A,B,C mirror into A→B→C→B→A and the loop closes by construction |
 | `LTX25-Director.json` | **Director**: keyframe stills + per-segment prompts (or one idea auto-split by the enhancer) → multi-scene timeline with synchronized audio, any duration |
-| `RelayVSR-x2.json` | **Video x2 upscale**: RelayVSR 1-step DiT + Flash VAE — any input clip, exact 2x, audio passthrough |
+| `LTX25-RelayVSR-Upscale-x2.json` | **Video x2 upscale**: RelayVSR 1-step DiT + Flash VAE — any input clip, exact 2x, audio passthrough |
 
 ## Requirements
 
@@ -37,6 +36,7 @@ A production-ready [Runpod Serverless](https://docs.runpod.io/serverless/overvie
 - Text encoders: `gemma4-12b-uncensored-heretic` INT8 (main) + `gemma4_e2b_it_bf16` (T2V prompt generator)
 - VAEs: `ltx-2.5-video-vae-conv` + `ltx-2.5-audio-vae` (synchronized audio)
 - Latent upscaler: `ltx-2.5-latent-spatial-upscaler-x2` (2-stage refine)
+- Post-processing: `relayvsr_x2_lightx2v` DiT + `relayvsr_flash_vae_x2` + `rife_v4.26` (ForgeEnhance)
 - LoRA: `LTX_10Eros-v15` (uncensored style, strength 0.7 in the graphs)
 - Enhancer LLM: Qwen3.5-9B Heretic Forge Q6_K GGUF + mmproj
 
@@ -45,31 +45,31 @@ A production-ready [Runpod Serverless](https://docs.runpod.io/serverless/overvie
 ```json
 {
   "input": {
-    "workflow": "LTX25-Loop-ABCBA.json",
-    "prompt": "Doggystyle: the man takes her from behind with a deep steady rhythm...",
+    "workflow": "LTX25-FL2VA.json",
+    "prompt": "A dancer spins in a neon-lit studio, camera orbiting slowly...",
     "seconds": 5,
-    "images": ["<pose A>", "<pose B>", "<pose C>"],
-    "vl_preset": "LTX › NSFW Loop",
+    "images": ["<first frame>", "<last frame>"],
+    "vl_preset": "LTX › NSFW FL2VA",
     "image_size": "1344x768",
-    "upscale": true,
-    "rife": true
+    "post_processing": "upscale_rife"
   }
 }
 ```
 
 - `prompt` — enhancer text; `__ltx/...__` wildcards expand inside ForgeHub before the job runs. The LTX presets want ONE flowing paragraph: motion arc, one continuous camera move that returns to the starting framing, audio cues
-- `images` — filled into the LoadImage slots in **temporal order** (sorted by each slot's keyframe `frame_idx`); 3 stills into the 5 pose-loop slots mirror automatically (A,B,C → A,B,C,B,A); a single still into FL2VA closes an A→A loop
+- `images` — filled into the LoadImage slots in **temporal order** (sorted by each slot's keyframe `frame_idx`); a single still into FL2VA closes an A→A loop
 - `seconds` — any whole number of seconds: drives the video length and the QwenVL preset duration variant (clamped to the preset's own durations); the Director node snaps to its 8n+1 frame grid
-- `vl_preset` — `LTX › Director` / `LTX › SFW T2V` / `LTX › NSFW T2V` / I2V / FL2VA / Loop variants (the enhancer's guidance preset)
+- `vl_preset` — `LTX › Director` / `LTX › SFW T2V` / `LTX › NSFW T2V` / I2V / FL2VA variants (the enhancer's guidance preset)
 - **Director** (`LTX25-Director.json`): `images` = keyframe stills in order; `segments` = one prompt per still, `|`-separated (empty = the enhancer auto-splits `prompt` into one scene per still); `segment_seconds` = comma list or empty for an even split of `seconds`; `fps` = 24/25
 - `enhance: false` — skip the QwenVL, use the prompt verbatim (passthrough)
 - `image_size` — explicit `WxH` pins the PVR tier; omit for the baked default
-- **RelayVSR** (`RelayVSR-x2.json`): `video` = input clip (required); output is exactly 2x, frames/audio pass through — no prompt needed
-- `upscale` / `rife` — TensorRT post chain · `"action": "health"` — status + workflow list, no generation
+- **RelayVSR** (`LTX25-RelayVSR-Upscale-x2.json`): `video` = input clip (required); output is exactly 2x, frames/audio pass through — no prompt needed
+- `post_processing` — `passthrough` / `upscale` (RelayVSR x2) / `rife` (48→50fps interp) / `upscale_rife` — the ForgeEnhance node does both on one pass; legacy `upscale`/`rife` bools still work
+- `seed`, `live_preview` — per-job seed; live preview rides the baked `LTXPreviewOverride` node (disabling bypasses it) · `"action": "health"` — status + workflow list, no generation
 
 ## Custom nodes baked in
 
-`ComfyUI-VideoHelperSuite` · `ComfyUI-Easy-Use` · `ComfyUI-QwenVL-Mod` · `ComfyUI-RIFE-TensorRT-Auto` · `ComfyUI-Upscaler-TensorRT-Auto` · `ComfyUI-TagForge` · `ComfyUI-PerfectVideoResolution` · `ComfyUI-Pixaroma` · `ComfyUI-KJNodes` · `ComfyUI-LTX-Director-Enhanced`
+`ComfyUI-QwenVL-Mod` · `ComfyUI-ForgePack` (ForgeEnhance, ForgeDetailer, ForgeHiRes) · `ComfyUI-TagForge` · `ComfyUI-PerfectVideoResolution` · `ComfyUI-Pixaroma` · `ComfyUI-LTX-Director-Enhanced` (LTXPreviewOverride) · `ComfyUI-HuggingFace`
 
 ## Companion stack
 

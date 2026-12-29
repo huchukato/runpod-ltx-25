@@ -380,6 +380,9 @@ def _patch(prompt, job):
                         o["inputs"][k] = base
                     else:
                         del o["inputs"][k]
+    # The temporal latent upscaler doubles the frame rate, not the pixels —
+    # it needs the 50fps saver kept even when no RIFE runs downstream.
+    temporal_upscale = "temporal" in str(job.get("latent_upscaler") or "")
     # Post-processing: Forge workflows run the decoded frames through one
     # ForgeEnhance node (upscale → RIFE) feeding the PixaromaSaveVideo savers —
     # the fps-multiplied saver only makes sense while RIFE runs.
@@ -416,7 +419,7 @@ def _patch(prompt, job):
                   and s and s[0] == fe_id]
         fps_vals = [f for _, f in savers if f is not None]
         if fps_vals:
-            keep_fps = max(fps_vals) if rf else min(fps_vals)
+            keep_fps = max(fps_vals) if (rf or temporal_upscale) else min(fps_vals)
             for nid, f in savers:
                 if f is not None and f != keep_fps:
                     prompt.pop(nid)
@@ -429,6 +432,13 @@ def _patch(prompt, job):
         latent_loader["inputs"]["model_name"] = (
             v if v.endswith(".safetensors")
             else f"ltx-2.5-latent-{v}-upscaler-x2-bf16-1.0.safetensors")
+        if temporal_upscale:
+            # Temporal x2 keeps the spatial size — skip the /2 halving that
+            # feeds the base latent for the spatial path.
+            for node in prompt.values():
+                if (node.get("class_type") == "ComfyMathExpression"
+                        and node.get("inputs", {}).get("expression") == "a/2"):
+                    node["inputs"]["expression"] = "a"
     # Output size: "1344x768" rewrites the PVR tier — explicit size beats the
     # tier labels (_parse_resolution falls through to _parse_size for a "WxH"
     # value) and use_image_aspect goes off: a picked size is literal. "auto"

@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.2
+
+- Temporal latent upscaler: keeps the 50fps saver even without RIFE (the x2 is temporal, not spatial) and neutralizes the a/2 halving so the base latent generates at full PVR resolution
+
 ## v1.2.1
 
 - Prompt-trace label renamed to "Qwen Forge Prompt" (was "Final prompt (QwenVL)")

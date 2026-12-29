@@ -327,6 +327,8 @@ def _patch(prompt, job):
             for wkey in ("preset_prompt", "enhancement_style"):
                 if wkey in inp:
                     inp[wkey] = job["vl_preset"]
+        if job.get("camera_tag") and "camera_tag" in inp:
+            inp["camera_tag"] = job["camera_tag"]
         if "passthrough" in inp:
             inp["passthrough"] = job.get("enhance") is False
         if job.get("seconds"):

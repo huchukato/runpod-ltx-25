@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.4
+
+- Temporal latent upscaler dropped: removed from `models-manifest.txt` (the WFs no longer use it) and added to `models-deprecated.txt` so existing volumes GC it on the next cold boot
+
 ## v1.2.3
 
 - `camera_tag` job param writes the Qwen Forge camera-move dropdown (structured [TAG] overrides instead of camera wildcards)

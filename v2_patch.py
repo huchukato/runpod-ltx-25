@@ -396,7 +396,34 @@ def inject_live_preview(
     node class is missing (image workers, KJNodes not installed) or disabled.
     """
     cloned = copy.deepcopy(prompt)
-    if isinstance(live_preview_cfg, dict) and live_preview_cfg.get("enabled") is False:
+    enabled = live_preview_cfg if isinstance(live_preview_cfg, bool) else (
+        (live_preview_cfg or {}).get("enabled", True))
+    ltx_ids = [nid for nid, n in cloned.items()
+               if isinstance(n, dict) and n.get("class_type") == "LTXPreviewOverride"]
+    if ltx_ids:
+        if enabled is False:
+            # The baked node's output 0 is a model passthrough — rewire its
+            # consumers to the model source so "off" skips the preview decode.
+            for nid in ltx_ids:
+                src_link = cloned[nid].get("inputs", {}).get("model")
+                for n in cloned.values():
+                    ins = n.get("inputs")
+                    if not isinstance(ins, dict):
+                        continue
+                    for k, v in ins.items():
+                        if isinstance(v, list) and v and v[0] == nid:
+                            ins[k] = src_link
+                del cloned[nid]
+            return cloned
+        for nid in ltx_ids:
+            inp = cloned[nid].setdefault("inputs", {})
+            cfg = live_preview_cfg if isinstance(live_preview_cfg, dict) else {}
+            if cfg.get("preview_fps"):
+                inp["preview_fps"] = cfg["preview_fps"]
+            if cfg.get("max_resolution"):
+                inp["max_resolution"] = cfg["max_resolution"]
+        return cloned
+    if enabled is False:
         return cloned
     mode = str((live_preview_cfg or {}).get("mode") or "auto").strip().lower()
     if mode not in ("auto", "video_kj"):

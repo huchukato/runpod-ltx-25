@@ -180,6 +180,16 @@ def test_inject_preview_disabled():
     assert "_fh_preview_kj" not in out
 
 
+def test_inject_preview_disabled_strips_baked_ltx():
+    import v2_patch as v2
+    g = _sampler_graph()
+    g["9"] = {"class_type": "LTXPreviewOverride", "inputs": {"model": ["10", 0]}}
+    g["11"]["inputs"]["model"] = ["9", 0]
+    out = v2.inject_live_preview(g, {"enabled": False}, _kj_object_info())
+    assert "9" not in out
+    assert out["11"]["inputs"]["model"] == ["10", 0]
+
+
 def test_inject_preview_no_kj_node_noop():
     import v2_patch as v2
     out = v2.inject_live_preview(_sampler_graph(), None, {"KSampler": {"input": {}}})

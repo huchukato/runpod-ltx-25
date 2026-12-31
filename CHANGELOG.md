@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.8
+
+- `live_preview.enabled: false` now strips the baked `LTXPreviewOverride` node — previously it only skipped the KJ injection, so the baked node still decoded previews every step and emitted `ltx_preview` events; consumers rewire to the model passthrough, and `preview_fps`/`max_resolution` job overrides apply when enabled (same behavior as the MMH3 worker)
+
 ## v1.2.7
 
 - 10Eros bumped to v1.5: `10Eros_v1.5_INT8_DMD_TFO` (transformer-only, DMD hybrid v2 baked) replaces `10Eros_v1.4_DMD_int8_convrot` — LTX23 API workflows now reference it; v1.4 moved to `models-deprecated.txt` for GC (~29 GB reclaimed on the shared volume)

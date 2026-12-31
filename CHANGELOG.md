@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.2.5
+
+- LTX 2.3 stack added to `models-manifest.txt`: 10Eros v1.4 DMD merged int8 DiT, gemma-3-12b biproj fp8 text encoder + `ltx-2.3_text_projection_bf16`, official `LTX23` video/audio VAEs and the 2.3 spatial latent upscaler — the same endpoint now serves both 2.3 and 2.5 workflows (~47 GB extra on the shared volume)
+- `/api/view` prefixed endpoints (unprefixed `/view` is deprecated upstream)
+
 ## v1.2.4
 
 - Temporal latent upscaler dropped: removed from `models-manifest.txt` (the WFs no longer use it) and added to `models-deprecated.txt` so existing volumes GC it on the next cold boot

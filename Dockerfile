@@ -29,7 +29,7 @@ RUN dl() { \
     cd /opt/comfyui-baked/custom_nodes && \
     dl huchukato ComfyUI-QwenVL-Mod main ComfyUI-QwenVL-Mod && \
     dl huchukato ComfyUI-ForgePack main ComfyUI-ForgePack && \
-    dl huchukato ComfyUI-TagForge v2.3.0 ComfyUI-TagForge && \
+    dl huchukato ComfyUI-TagForge main ComfyUI-TagForge && \
     dl huchukato ComfyUI-PerfectVideoResolution master ComfyUI-PerfectVideoResolution && \
     rm -rf /opt/comfyui-baked/custom_nodes/ComfyUI-LTX-Director-Enhanced && \
     dl huchukato ComfyUI-LTX-Director-Enhanced main ComfyUI-LTX-Director-Enhanced && \

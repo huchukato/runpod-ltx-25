@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.7
+
+- 10Eros bumped to v1.5: `10Eros_v1.5_INT8_DMD_TFO` (transformer-only, DMD hybrid v2 baked) replaces `10Eros_v1.4_DMD_int8_convrot` — LTX23 API workflows now reference it; v1.4 moved to `models-deprecated.txt` for GC (~29 GB reclaimed on the shared volume)
+
 ## v1.2.6
 
 - Fixed the LTX 2.3 spatial upscaler manifest URL — the file lives at the repo root of `Lightricks/LTX-2.3`, not under `latent_upscale_models/` (populate 404'd and preflight rejected LTX23 jobs)

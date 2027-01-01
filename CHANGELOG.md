@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.9
+
+- Branding: worker renamed to "LTX 2.3 | LTX 2.5 - Video & Audio Generation" (hub title, README H1) to reflect both bundled model stacks; new media banner; Ko-fi badge aligned to shields.io for-the-badge style
+
 ## v1.2.8
 
 - `live_preview.enabled: false` now strips the baked `LTXPreviewOverride` node — previously it only skipped the KJ injection, so the baked node still decoded previews every step and emitted `ltx_preview` events; consumers rewire to the model passthrough, and `preview_fps`/`max_resolution` job overrides apply when enabled (same behavior as the MMH3 worker)

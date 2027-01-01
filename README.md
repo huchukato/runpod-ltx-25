@@ -3,7 +3,7 @@
 # LTX 2.3 | LTX 2.5 — ComfyUI Serverless Worker
 
 [![Runpod](https://api.runpod.io/badge/huchukato/runpod-ltx-25)](https://get.runpod.io/huchukato-wrk-ltx?sid1=github)
-[![Discord](https://img.shields.io/discord/1578889783093231737?style=for-the-badge&logo=discord&logoColor=white&label=Discord&color=5865F2)](https://discord.gg/kFJ26Hvazm) <a href="https://ko-fi.com/S6S21U9QDE"><img src="https://ko-fi.com/img/githubbutton_sm.svg" height="28" alt="ko-fi"></a>
+[![Discord](https://img.shields.io/discord/1578889783093231737?style=for-the-badge&logo=discord&logoColor=white&label=Discord&color=5865F2)](https://discord.gg/kFJ26Hvazm) <a href="https://ko-fi.com/S6S21U9QDE"><img src="https://img.shields.io/badge/Support%20me%20on%20Ko--fi-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white" alt="ko-fi"></a>
 
 A production-ready [Runpod Serverless](https://docs.runpod.io/serverless/overview) worker running **LTX 2.3 and 2.5** (2.5: 22B distilled INT8 ConvRot · 2.3: 10Eros DMD merged) on ComfyUI — text/image/first-last-frame-to-video **with synchronized audio**, a **Director** keyframe timeline for multi-scene videos, Forge post-processing (RelayVSR x2 upscale + RIFE frame interpolation), wildcards and an uncensored Qwen3-VL enhancer. Built for [ForgeHub](https://github.com/huchukato/ForgeHub), but the endpoint speaks plain Runpod API.
 

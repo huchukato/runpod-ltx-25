@@ -1,11 +1,11 @@
-![LTX 2.5 — pose loops and AV generation](https://raw.githubusercontent.com/huchukato/runpod-ltx-25/main/media/banner.jpeg)
+![LTX 2.3 | 2.5 — pose loops and AV generation](https://raw.githubusercontent.com/huchukato/runpod-ltx-25/main/media/banner.jpeg)
 
-# LTX 2.5 — ComfyUI Serverless Worker
+# LTX 2.3 | LTX 2.5 — ComfyUI Serverless Worker
 
 [![Runpod](https://api.runpod.io/badge/huchukato/runpod-ltx-25)](https://get.runpod.io/huchukato-wrk-ltx?sid1=github)
 [![Discord](https://img.shields.io/discord/1578889783093231737?style=for-the-badge&logo=discord&logoColor=white&label=Discord&color=5865F2)](https://discord.gg/kFJ26Hvazm) <a href="https://ko-fi.com/S6S21U9QDE"><img src="https://ko-fi.com/img/githubbutton_sm.svg" height="28" alt="ko-fi"></a>
 
-A production-ready [Runpod Serverless](https://docs.runpod.io/serverless/overview) worker running **LTX 2.5** (22B distilled, INT8 ConvRot) on ComfyUI — text/image/first-last-frame-to-video **with synchronized audio**, a **Director** keyframe timeline for multi-scene videos, Forge post-processing (RelayVSR x2 upscale + RIFE frame interpolation), wildcards and an uncensored Qwen3-VL enhancer. Built for [ForgeHub](https://github.com/huchukato/ForgeHub), but the endpoint speaks plain Runpod API.
+A production-ready [Runpod Serverless](https://docs.runpod.io/serverless/overview) worker running **LTX 2.3 and 2.5** (2.5: 22B distilled INT8 ConvRot · 2.3: 10Eros DMD merged) on ComfyUI — text/image/first-last-frame-to-video **with synchronized audio**, a **Director** keyframe timeline for multi-scene videos, Forge post-processing (RelayVSR x2 upscale + RIFE frame interpolation), wildcards and an uncensored Qwen3-VL enhancer. Built for [ForgeHub](https://github.com/huchukato/ForgeHub), but the endpoint speaks plain Runpod API.
 
 ## Deploy
 

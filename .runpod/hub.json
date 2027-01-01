@@ -1,6 +1,6 @@
 {
-  "title": "LTX 2.5 - Video & Audio Generation",
-  "description": "ComfyUI serverless worker for LTX 2.5: text/image/first-last-frame-to-video with audio, pose-loop keyframe workflows (A-B-C-B-A seamless loops), TensorRT RIFE interpolation + upscaling, wildcard prompts and an uncensored Qwen3-VL enhancer. Models auto-download to your network volume on first boot.",
+  "title": "LTX 2.3 | LTX 2.5 - Video & Audio Generation",
+  "description": "ComfyUI serverless worker for LTX 2.3 and 2.5: text/image/first-last-frame-to-video with native audio, Director timeline workflows, ForgeEnhance post (RelayVSR x2 upscale + RIFE interpolation), wildcard prompts and an uncensored Qwen3.5 enhancer. Models auto-download to your network volume on first boot.",
   "type": "serverless",
   "category": "video",
   "iconUrl": "https://raw.githubusercontent.com/huchukato/runpod-ltx-25/main/media/icon.png",
